@@ -68,4 +68,3 @@ class MultiViewEmbedding(nn.Module):
         
         # Reshape back to multi-view format
         return views_flat.reshape(batch_size, self.num_views, -1)
-```

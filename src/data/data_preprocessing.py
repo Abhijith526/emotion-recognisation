@@ -340,4 +340,3 @@ def balance_dataset(features, labels, method='oversample'):
         balanced_labels.extend([class_label] * target_count)
     
     return np.vstack(balanced_features), np.array(balanced_labels)
-```

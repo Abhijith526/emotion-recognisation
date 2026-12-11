@@ -501,4 +501,3 @@ class EvaluationSuite:
                 json.dump(results_json, f, indent=2)
         
         return results
-```

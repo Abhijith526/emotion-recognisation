@@ -16,8 +16,8 @@ from datetime import datetime
 import json
 import os
 
-from ..models.maet_model import MAET
-from ..data.seedvii_dataset import SEEDVII_Dataset
+from ..models.maet_architecture import MAET
+from ..data.seedvii_multimodal_dataset import SEEDVII_Dataset
 from ..utils.safe_forward import safe_model_forward
 from .evaluation_utils import compute_metrics, plot_confusion_matrix
 
@@ -76,12 +76,12 @@ class MultimodalTrainer:
         )
         
         # Create train/validation split
-        train_indices, val_indices = train_test_split(
-            range(len(dataset)),
-            test_size=self.config.get('val_split', 0.2),
-            stratify=dataset.emotion_labels,
-            random_state=self.config.get('seed', 42)
-        )
+        from sklearn.model_selection import StratifiedGroupKFold
+        splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+        train_indices, val_indices = next(splitter.split(
+            dataset.eeg_features, dataset.emotion_labels, groups=dataset.video_ids))
+        assert not set(dataset.video_ids[train_indices]) & set(dataset.video_ids[val_indices])
+        print('Validation clips:', sorted(set(dataset.video_ids[val_indices].tolist())))
         
         train_dataset = Subset(dataset, train_indices)
         val_dataset = Subset(dataset, val_indices)
@@ -90,7 +90,7 @@ class MultimodalTrainer:
         train_loader = DataLoader(
             train_dataset,
             batch_size=self.config.get('batch_size', 32),
-            shuffle=True,
+            shuffle=True, drop_last=True,
             num_workers=self.config.get('num_workers', 4),
             pin_memory=True
         )
@@ -540,4 +540,3 @@ def train_cross_subject(config, data_dir, modality='eeg', subset_ratio=0.01):
         return overall_avg, overall_std
     else:
         return 0.0, 0.0
-```

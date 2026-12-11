@@ -55,6 +55,7 @@ class SEEDVII_Dataset(Dataset):
         
         eeg_data, eye_data = [], []
         emotion_labels, subject_labels = [], []
+        video_ids = []
         
         # Get feature files
         eeg_dir = os.path.join(self.data_dir, 'EEG_features')
@@ -66,7 +67,7 @@ class SEEDVII_Dataset(Dataset):
         print(f"Found {len(eeg_files)} EEG files and {len(eye_files)} eye files")
         
         # Get emotion mapping for video clips
-        emotion_map = self._get_emotion_mapping()
+        emotion_map = {i + 1: v for i, v in enumerate([3, 0, 4, 1, 6, 6, 1, 4, 0, 3, 3, 0, 4, 1, 6, 6, 1, 4, 0, 3, 6, 1, 2, 0, 5, 5, 0, 2, 1, 6, 6, 1, 2, 0, 5, 5, 0, 2, 1, 6, 3, 5, 4, 2, 6, 6, 2, 4, 5, 3, 3, 5, 4, 2, 6, 6, 2, 4, 5, 3, 4, 1, 2, 5, 3, 3, 5, 2, 1, 4, 4, 1, 2, 5, 3, 3, 5, 2, 1, 4])}
         
         # Process each subject
         for subject_idx, eeg_file in enumerate(eeg_files[:self.num_subjects]):
@@ -78,6 +79,7 @@ class SEEDVII_Dataset(Dataset):
                 eeg_mat = sio.loadmat(eeg_file)
                 eye_file = self._find_matching_eye_file(subject_name, eye_files)
                 if eye_file:
+                    print(f"    EEG {os.path.basename(eeg_file)} <-> eye {os.path.basename(eye_file)}")
                     eye_mat = sio.loadmat(eye_file)
                 else:
                     continue
@@ -96,7 +98,8 @@ class SEEDVII_Dataset(Dataset):
                         eeg_data.append(eeg_features[:min_windows])
                         eye_data.append(eye_features[:min_windows])
                         
-                        emotion_label = emotion_map.get(video_id, 6)
+                        emotion_label = emotion_map[video_id]
+                        video_ids.extend([video_id] * min_windows)
                         emotion_labels.extend([emotion_label] * min_windows)
                         subject_labels.extend([subject_idx] * min_windows)
         
@@ -105,6 +108,12 @@ class SEEDVII_Dataset(Dataset):
         self.eye_features = np.vstack(eye_data)
         self.emotion_labels = np.array(emotion_labels)
         self.subject_labels = np.array(subject_labels)
+        self.video_ids = np.array(video_ids)
+        for s in np.unique(self.subject_labels):
+            m = self.subject_labels == s
+            for X in (self.eeg_features, self.eye_features):
+                X[m] = (X[m] - X[m].mean(axis=0)) / (X[m].std(axis=0) + 1e-8)
+        print('Per-subject normalisation applied')
         
         print(f"Dataset loaded: {len(self.emotion_labels)} samples")
         print(f"EEG shape: {self.eeg_features.shape}, Eye shape: {self.eye_features.shape}")
@@ -129,7 +138,7 @@ class SEEDVII_Dataset(Dataset):
     def _find_matching_eye_file(self, subject_name, eye_files):
         """Find the matching eye tracking file for a given subject"""
         for eye_file in eye_files:
-            if subject_name in os.path.basename(eye_file):
+            if os.path.splitext(os.path.basename(eye_file))[0] == subject_name:
                 return eye_file
         return None
     
@@ -184,6 +193,7 @@ class SEEDVII_Dataset(Dataset):
         self.eye_features = self.eye_features[subset_indices]
         self.emotion_labels = self.emotion_labels[subset_indices]
         self.subject_labels = self.subject_labels[subset_indices]
+        self.video_ids = self.video_ids[subset_indices]
         
         print(f"Created {self.subset_ratio*100:.1f}% subset: {len(self.emotion_labels)} samples")
     
@@ -230,4 +240,3 @@ class SEEDVII_Dataset(Dataset):
         unique_subjects = np.unique(self.subject_labels)
         subject_counts = {sub: np.sum(self.subject_labels == sub) for sub in unique_subjects}
         return subject_counts
-```

@@ -160,4 +160,3 @@ class CrossModalAttention(nn.Module):
         eye_features = self.norm2(eye_features + self.dropout(eye_enhanced))
         
         return eeg_features, eye_features
-```

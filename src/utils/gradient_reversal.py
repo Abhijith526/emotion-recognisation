@@ -306,4 +306,3 @@ class MultiSourceDomainAdaptation:
         total_loss = emotion_loss + self.lambda_domain * domain_loss
         
         return total_loss, emotion_loss, domain_loss
-```

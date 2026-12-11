@@ -333,4 +333,3 @@ class ForwardPassLogger:
 
 # Global logger instance
 forward_logger = ForwardPassLogger()
-```
